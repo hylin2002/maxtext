@@ -34,6 +34,7 @@ For efficient model inference and response generation during this process, we re
 - [Build and Upload MaxText Docker Image](#build-and-upload-maxtext-docker-image)
 - [Submit your RL workload via Pathways](#submit-your-rl-workload-via-pathways)
 - [Managing Workloads](#managing-workloads)
+- [Troubleshooting](#troubleshooting)
 
 ## Prerequisites
 
@@ -65,7 +66,7 @@ export TPU_TYPE='v5p-128'
 export TPU_CLUSTER=<cluster name>
 export PROJECT_ID=<GCP project ID>
 export ZONE=<zone name>
-export CLOUD_IMAGE_NAME=<your artifact registry image>
+export CLOUD_IMAGE_NAME=<your artifact registry image> # Name for the Docker image to be built
 ```
 
 ## Get Your Model Checkpoint
@@ -74,7 +75,7 @@ You can convert a Hugging Face checkpoint to MaxText format using the `src/MaxTe
 
 First, ensure you have the necessary dependencies installed (PyTorch for the conversion script). Then, run the conversion script on a CPU machine. For large models, use the `--lazy_load_tensors` flag to reduce memory usage during conversion.
 
-For example, converting a Llama3.1-70B model with `--lazy_load_tensors=true` uses around 200GB of RAM and completes in ~10 mins. This command will download the Hugging Face model and convert it to the MaxText format, saving it to the specified GCS bucket.
+For example, converting a Llama3.1-70B model with `--lazy_load_tensors=true` uses around 200GB of RAM and completes in ~10 minutes. This command will download the Hugging Face model and convert it to the MaxText format, saving it to the specified GCS bucket.
 
 ```bash
 python3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
@@ -86,8 +87,6 @@ python3 -m MaxText.utils.ckpt_conversion.to_maxtext MaxText/configs/base.yml \
     scan_layers=true checkpoint_storage_use_ocdbt=false checkpoint_storage_use_zarr3=false \
     skip_jax_distributed_system=true --lazy_load_tensors=true
 ```
-
-This command downloads the Hugging Face model and converts it to MaxText format, saving it to the specified GCS bucket.
 
 ## Build and Upload MaxText Docker Image
 
@@ -105,7 +104,7 @@ docker run hello-world
 
 ### Option 1: Install Stable Releases
 
-Run the following script to create a Docker image with stable releases of MaxText, Tunix, vLLM, and tpu-inference dependencies. This installs `vllm-tpu` which provides TPU inference for vLLM with unified JAX and PyTorch support. The build process takes approximately 10-15 minutes.
+Run the following script to create a Docker image with stable releases of MaxText, [Tunix](https://github.com/google/tunix), [vLLM](https://github.com/vllm-project/vllm), and [tpu-inference](https://github.com/vllm-project/tpu-inference) dependencies. This installs `vllm-tpu` which provides TPU inference for vLLM with unified JAX and PyTorch support. The build process takes approximately 10-15 minutes.
 
 ```bash
 bash dependencies/scripts/docker_build_dependency_image.sh WORKFLOW=post-training
@@ -119,7 +118,7 @@ bash dependencies/scripts/docker_build_dependency_image.sh WORKFLOW=post-trainin
 
 ### Option 2: Install from locally git cloned repositories
 
-You can also locally clone the [tunix](https://github.com/google/tunix), [tpu-inference](https://github.com/vllm-project/tpu-inference), and [vllm](https://github.com/vllm-project/vllm.git) repositories and then build using MaxText's local sources.
+You can also locally clone the [tunix](https://github.com/google/tunix), [tpu-inference](https://github.com/vllm-project/tpu-inference), and [vllm](https://github.com/vllm-project/vllm.git) repositories and then build the docker image with these local sources.
 
 **Note:** Clone these repositories as siblings of the `maxtext` directory (e.g., in the same parent directory). After cloning, run the build from inside the `maxtext` repository so it picks up the local sources:
 
@@ -191,6 +190,10 @@ python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
       --cluster $TPU_CLUSTER \
       --project $PROJECT_ID
   ```
+  In case the job still lingers on, you can use `kubectl get pods` to obtain the name of the pod and then run:
+  ```bash
+  kubectl delete pod <pod-name>
+  ```
 
 ## Troubleshooting
 
@@ -204,7 +207,7 @@ python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
     export WORKLOAD=${WORKLOAD}-retry1
     export MAXTEXT_CKPT_PATH=${BASE_OUTPUT_DIRECTORY}/${WORKLOAD}/0/items
     ```
-    Re-submit the XPK workload. If "workload already exists" error occurs, pick a new name or list jobs:
+    Then submit the XPK workload. If "workload already exists" error occurs, pick a new name or list jobs:
     ```bash
     kubectl get pathwaysjob
     ```
@@ -212,7 +215,7 @@ python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
     ```bash
     export load_parameters_path=${MAXTEXT_CKPT_PATH}/checkpoint-0000
     ```
-    Then re-submit the job.
-  - **Tip**: Verify checkpoint exists in GCS with read access before resuming.
+    Then submit the workload again.
+  - **Tip**: Verify the checkpoint exists in GCS with read access before resuming.
 
 For more detailed troubleshooting, refer to the [MaxText documentation](https://maxtext.readthedocs.io) and [XPK documentation](https://github.com/AI-Hypercomputer/xpk).
