@@ -873,7 +873,7 @@ class GatedDeltaNetCache(BaseCache):
     # Shape: [Batch, Heads, K_Dim, V_Dim]
     # We maintain the running state matrix.
     self.recurrent_state = nnx.Cache(
-        jnp.zeros((batch, num_heads, k_head_dim, v_head_dim), dtype=dtype),
+        jnp.zeros((int(batch), num_heads, k_head_dim, v_head_dim), dtype=dtype),
         # Sharding: Batch, Heads, None (K), None (V)
         sharding=(cache_batch_axis_name, cache_heads_axis_name, None, None)
     )
@@ -882,7 +882,7 @@ class GatedDeltaNetCache(BaseCache):
     # Shape: [Batch, Kernel_Size - 1, Conv_Dim]
     # We store the last (K-1) inputs to perform the sliding window conv during decoding.
     self.conv_state = nnx.Cache(
-        jnp.zeros((batch, conv_kernel_size - 1, conv_dim), dtype=dtype),
+        jnp.zeros((int(batch), conv_kernel_size - 1, conv_dim), dtype=dtype),
         # Sharding: Batch, None (Time), None (Dim)
         sharding=(cache_batch_axis_name, None, None)
     )
