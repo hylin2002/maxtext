@@ -462,6 +462,7 @@ class Qwen3NextGatedDeltaNet(nnx.Module):
     # qkv_conv shape: (B, S, conv_dim)
     conv_out = self.conv1d(qkv)
     qkv_conv = jax.nn.silu(conv_out.astype(jnp.float32)).astype(cfg.dtype)
+    qkv_conv = checkpoint_name(qkv_conv, "qkv_conv")
     # q_conv shape: (B, S, key_dim), k_conv shape: (B, S, key_dim), v_conv shape: (B, S, value_dim)
     q_conv, k_conv, v_conv = jnp.split(qkv_conv, [self.key_dim, 2 * self.key_dim], axis=-1)
 
@@ -500,6 +501,7 @@ class Qwen3NextGatedDeltaNet(nnx.Module):
     core_attn_out, _ = jax_chunk_gated_delta_rule(
         query, key, value, g, beta, chunk_size=cfg.gdn_chunk_size, use_qk_norm_in_gdn=cfg.use_qk_norm_in_gdn
     )
+    core_attn_out = checkpoint_name(core_attn_out, "delta_net_attn_out")
 
     # =========================================================================
     # STEP D: Final Output Stage

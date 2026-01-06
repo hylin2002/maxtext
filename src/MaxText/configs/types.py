@@ -827,6 +827,17 @@ class RematAndOffload(BaseModel):
       RematLocation.REMAT,
       description="Remat policy for the mla's key and value projection.",
   )
+
+  delta_net_attn_out: RematLocation = Field(
+      RematLocation.REMAT,
+      description="Remat policy for the delta net's attention output.",
+  )
+
+  qkv_conv: RematLocation = Field(
+      RematLocation.REMAT,
+      description="Remat policy for the qkv convolution output.",
+  )
+
   optimizer_memory_host_offload: bool = Field(False, description="Offload optimizer state to host memory.")
   parameter_memory_host_offload: bool = Field(False, description="Offload parameters to host memory.")
 
@@ -1896,6 +1907,8 @@ class MaxTextConfig(
           "mla_q",
           "qkv_proj",
           "out_proj",
+          "delta_net_attn_out",
+          "qkv_conv",
       ]
       self.tensors_on_device = [t for t in tensors if getattr(self, t) == "device"]
       self.tensors_to_offload = [t for t in tensors if getattr(self, t) == "offload"]

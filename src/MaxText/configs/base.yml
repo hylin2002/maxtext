@@ -304,6 +304,8 @@ qkv_proj: 'remat'
 out_proj: 'remat'
 mla_q: 'remat'
 mla_kv: 'remat'
+delta_net_attn_out: 'remat'
+qkv_conv: 'remat'
 
 optimizer_memory_host_offload: False
 parameter_memory_host_offload: False
