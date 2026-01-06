@@ -65,7 +65,6 @@ export MAXTEXT_CKPT_PATH=${BASE_OUTPUT_DIRECTORY}/${WORKLOAD}/0/items
 export TPU_TYPE='v5p-128' 
 export TPU_CLUSTER=<cluster name>
 export PROJECT_ID=<GCP project ID>
-export ZONE=<zone name>
 export CLOUD_IMAGE_NAME=<your artifact registry image> # Name for the Docker image to be built
 ```
 
@@ -140,11 +139,13 @@ See the **Troubleshooting** section for concise instructions on how to retry or 
 
 Ensure you have a Pathways-ready GKE cluster (as mentioned in Prerequisites) and submit the `train_rl.py` script via XPK.
 
+> **Note:** XPK v0.14.0+ automatically discovers your cluster's location from GCP. You don't need to specify `--zone` in the commands below. If using an older XPK version, add `--zone=<zone>` to the workload commands.
+
 ### Submit GRPO workload
 ```
 xpk workload create-pathways --workload $WORKLOAD \
 --docker-image gcr.io/$PROJECT_ID/$CLOUD_IMAGE_NAME --cluster $TPU_CLUSTER \
---tpu-type=$TPU_TYPE --num-slices=1  --zone=$ZONE \
+--tpu-type=$TPU_TYPE --num-slices=1 \
 --project=$PROJECT_ID --priority=high \
 --command "HF_TOKEN=${HF_TOKEN} TF_CPP_MIN_LOG_LEVEL=0 JAX_PLATFORMS=proxy JAX_BACKEND_TARGET=grpc://127.0.0.1:29000 ENABLE_PATHWAYS_PERSISTENCE='1' \
 python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
@@ -160,7 +161,7 @@ python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
 ```
 xpk workload create-pathways --workload $WORKLOAD \
 --docker-image gcr.io/$PROJECT_ID/$CLOUD_IMAGE_NAME --cluster $TPU_CLUSTER \
---tpu-type=$TPU_TYPE --num-slices=1  --zone=$ZONE \
+--tpu-type=$TPU_TYPE --num-slices=1 \
 --project=$PROJECT_ID --priority=high \
 --command "HF_TOKEN=${HF_TOKEN} TF_CPP_MIN_LOG_LEVEL=0 JAX_PLATFORMS=proxy JAX_BACKEND_TARGET=grpc://127.0.0.1:29000 ENABLE_PATHWAYS_PERSISTENCE='1' \
 python3 -m src.MaxText.rl.train_rl src/MaxText/configs/rl.yml \
